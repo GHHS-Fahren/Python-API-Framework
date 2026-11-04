@@ -44,9 +44,9 @@ class FormAPI():
                 "limit": limit,
                 "formId": form_id,
                 "q": query,
-                "startAt": start_at.strftime("%Y/%m/%d")
+                "startAt": start_at.strftime("%Y-%m-%d")
                     if start_at else None,
-                "endAt": end_at.strftime("%Y/%m/%d")
+                "endAt": end_at.strftime("%Y-%m-%d")
                     if end_at else None
             }
         )["submissions"]

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from urllib.parse import quote
+
 from api_framework.models.servicem8.job_contacts import (
     JobContactParams, JobContactResponse
 )
@@ -51,3 +53,28 @@ class JobContactsApi:
         return self.get_job_contact(
             headers["x-record-uuid"]
         )
+    
+    def search_job_contacts(
+        self,
+        filters: str | None = None
+    ) -> list[JobContactResponse]:
+        url = "jobcontact.json"
+        if filters: url += f"?$filter={quote(filters)}"
+        contacts = self._api_client.request(
+            "GET",
+            url
+        )
+        return [
+            JobContactResponse.model_validate(i)
+            for i in contacts
+        ]
+    
+    def delete_job_contact(
+        self,
+        job_contact_id: str
+    ) -> bool:
+        ret = self._api_client.request(
+            "DELETE",
+            f"jobcontact/{job_contact_id}.json"
+        )
+        return ret["message"] == "OK"  # pyright: ignore[reportCallIssue, reportArgumentType, reportUnknownVariableType]
