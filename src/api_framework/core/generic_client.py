@@ -1,5 +1,7 @@
 from requests import session
+from requests.adapters import HTTPAdapter
 from urllib.parse import urljoin, urlencode, quote, quote_plus
+from urllib3.util.retry import Retry
 
 from api_framework.utils.rich_error import RichException
 
@@ -23,6 +25,14 @@ class BaseAPIClient:
         if not base_url.endswith("/"): base_url += "/"
         self.base_url = base_url
         self.session = session()
+        self.session.mount("https://", HTTPAdapter(
+            max_retries=Retry(
+                total=5,
+                backoff_factor=1,
+                status_forcelist=[429, 502, 503, 504],
+                raise_on_status=False
+            )
+        ))
         self.session.headers.update({
             "Authorization": self._get_auth(**auth_kwargs),
             "Accept": "application/json"
