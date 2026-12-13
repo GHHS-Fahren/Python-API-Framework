@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import datetime
+
 from api_framework.models.gohighlevel.contacts import (
     ContactNoteResponse, ContactResponse, ContactCreate
 )
@@ -60,17 +62,19 @@ class ContactsAPI:
         self,
         page: int = 0,
         limit: int = 20,
-        # filters
+        filters: list[dict[str, Any]]|None = None,
         # sort
     ) -> list[ContactResponse]:
+        json = {
+            "locationId": self._api_client.location_id,
+            "page": page,
+            "pageLimit": limit,
+        }
+        if filters: json["filters"] = filters
         contacts = self._api_client.request(  # pyright: ignore[reportCallIssue, reportArgumentType]
             "POST",
             "/contacts/search",
-            json={
-                "locationId": self._api_client.location_id,
-                "page": page,
-                "pageLimit": limit,
-            }
+            json=json
         )["contacts"]
         return [
             ContactResponse.model_validate(i)
@@ -139,3 +143,51 @@ class ContactsAPI:
             delete_empty=True
         )["contact"]
         return ContactResponse.model_validate(contact)
+    
+    def update_contact(
+        self,
+        contact_id: str,
+        contact_data: ContactCreate
+    ):
+        contact = self._api_client.request(  # pyright: ignore[reportCallIssue, reportArgumentType, reportUnknownVariableType]
+            "PUT",
+            f"/contacts/{contact_id}",
+            json={
+                "locationId": self._api_client.location_id,
+                "firstName": contact_data.get("first_name"),
+                "lastName": contact_data.get("last_name"),
+                "name": contact_data.get("name"),
+                "email": contact_data.get("email"),
+                "timezone": contact_data.get("timezone"),
+                "companyName": contact_data.get("company_name"),
+                "phone": contact_data.get("phone"),
+                "dnd": contact_data.get("is_dnd"),
+                "source": contact_data.get("source"),
+                "address1": contact_data.get("address1"),
+                "city": contact_data.get("city"),
+                "state": contact_data.get("state"),
+                "country": contact_data.get("country"),
+                "postalCode": contact_data.get("post_code"),
+                "website": contact_data.get("website"),
+                "tags": contact_data.get("tags"),
+                "dateOfBirth":
+                    None if "date_of_birth" not in contact_data
+                    else contact_data["date_of_birth"].isoformat(),
+                "customFields": contact_data.get("custom_fields"),
+                "inboundDndSettings": contact_data.get("inbound_dnd_settings"),
+                "dndSettings": contact_data.get("dnd_config"),
+            },
+            delete_empty=True
+        )["contact"]
+        return ContactResponse.model_validate(contact)
+    
+    def add_contact_to_workflow(
+        self,
+        contact_id: str,
+        workflow_id: str,
+    ):
+        resp: dict[str, bool] = self._api_client.request(  # pyright: ignore[reportAssignmentType]
+            "POST",
+            f"/contacts/{contact_id}/workflow/{workflow_id}"
+        )
+        return resp.get("succeeded", False)

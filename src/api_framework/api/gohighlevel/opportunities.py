@@ -4,7 +4,7 @@ from api_framework.models.gohighlevel.opportunities import (
     OpportunityResponse, OpportunityParams, OpportunityCreate
 )
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from api_framework.api.gohighlevel.api_client import GHLClient
 
@@ -61,8 +61,8 @@ class OpportunitiesAPI():
     def update_opportunity(
         self,
         opportunity_id: str,
-        contact_id: str,
-        opportunity_data: OpportunityParams
+        opportunity_data: OpportunityParams,
+        contact_id: str | None = None
     ) -> OpportunityResponse:
         return self.upsert_opportunity(
             opportunity_id = opportunity_id,
@@ -83,7 +83,7 @@ class OpportunitiesAPI():
             json={
                 "locationId": self._api_client.location_id,
                 "pipelineId": opportunity_data["pipeline_id"],
-                "contactId": opportunity_data["contact_id"],
+                "contactId": opportunity_data.get("contact_id"),
                 "name": opportunity_data["name"],
                 "status": opportunity_data["status"],
                 "pipelineStageId":
@@ -106,20 +106,21 @@ class OpportunitiesAPI():
         query: str | None = None,
         page: int = 1,
         limit: int = 20,
-        pipeline_id: str | None = None,
-        pipeline_stage_id: str | None = None,
+        filters: list[dict[str, Any]]|None = None,  # pyright: ignore[reportUnknownParameterType]
+        search_after: list[str]|None = None
     ) -> list[OpportunityResponse]:
+        json = {
+            "locationId": self._api_client.location_id,
+            "q": query,
+            "page": page,
+            "limit": limit,
+            "filters": filters,
+            "searchAfter": search_after
+        }
         opportunities = self._api_client.request(  # pyright: ignore[reportCallIssue, reportArgumentType]
-            "GET",
+            "POST",
             "/opportunities/search",
-            params={
-                "location_id": self._api_client.location_id,
-                "q": query,
-                "page": page,
-                "limit": limit,
-                "pipelineId": pipeline_id,
-                "pipelineStageId": pipeline_stage_id
-            },
+            json=json,
             delete_empty=True
         )["opportunities"]
         return [
